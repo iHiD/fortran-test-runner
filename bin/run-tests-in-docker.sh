@@ -26,3 +26,15 @@ docker run \
     --workdir /opt/test-runner \
     --entrypoint /opt/test-runner/bin/run-tests.sh \
     exercism/fortran-test-runner
+
+# Run the tests of bin/build-program.sh and bin/run-program.sh the same way.
+# They build each program in a copy of its folder in /tmp and run it from there.
+docker run \
+    --rm \
+    --network none \
+    --read-only \
+    --mount type=bind,src="${PWD}/program-tests",dst=/opt/test-runner/program-tests,readonly \
+    --tmpfs /tmp:exec \
+    --workdir /opt/test-runner \
+    --entrypoint /opt/test-runner/bin/run-program-tests.sh \
+    exercism/fortran-test-runner

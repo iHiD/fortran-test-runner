@@ -32,6 +32,23 @@ The test runner calls gfortran directly, with the same options as the track's `C
 The tests of a concept exercise call `set_task` from the testlib, which gives each result a `task_id` and makes `results.json` version 3.
 For those results, `bin/test-code.awk` finds each test's `assert_equal` statement in the test file by its description, and the runner puts it in the test's `test_code`, since students cannot see the tests of a concept exercise.
 
+# Run a program
+
+A caller that runs one program several times builds it once, so building and running are two scripts.
+
+`./bin/build-program.sh <program-dir>` builds the program in that folder with `gfortran`, with the same options as `bin/run.sh` uses, and leaves it in the folder as `program`.
+The program starts in `main.f90`.
+A file can only use a module that was compiled before it, so the script compiles the folder's other `.f90` files in the order of their names, and `main.f90` last.
+It compiles any `.c` file with `gcc` and links it in.
+Its output, error output and exit code are the compiler's, so a program that doesn't compile gives an exit code other than 0.
+
+`./bin/run-program.sh <program-dir>` runs that program once.
+The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the paths of two named pipes before it starts the script.
+The program inherits them, and its library uses them to send each call to the caller and read the reply.
+The program's output, error output and exit code are its own.
+
+`./bin/run-tests-in-docker.sh` also runs `bin/run-program-tests.sh`, which builds and runs the programs in `program-tests/` with a stand-in for the caller.
+
 [test-runner-interface]: https://exercism.org/docs/building/tooling/test-runners/interface
 [test-runner-docker]: https://exercism.org/docs/building/tooling/test-runners/docker
 [cmake]: https://cmake.org/
