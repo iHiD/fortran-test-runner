@@ -7,6 +7,7 @@
 bin/run-in-docker.sh
 bin/run-tests-in-docker.sh
 tests/
+program-tests/
 Dockerfile
 LICENSE
 README.md
