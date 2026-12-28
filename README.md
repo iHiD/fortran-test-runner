@@ -47,9 +47,17 @@ The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the paths of two named 
 The program inherits them, and its library uses them to send each call to the caller and read the reply.
 The program's output, error output and exit code are its own.
 
-`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids` and `programs.stdout`, separated by tabs.
+`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids`, `programs.stdout` and `programs.stdout_per_line`, separated by tabs.
 
 `./bin/run-tests-in-docker.sh` also runs `bin/run-program-tests.sh`, which builds and runs the programs in `program-tests/` with a stand-in for the caller.
+
+## Each print with its line
+
+The build links `program-support/worlds_stdout.c` into the program, so each `print` and `write` to stdout is sent on the calls pipe as `@stdout_written`, with the line of `main.f90` that printed it, and also reaches stdout.
+gfortran turns each `print` or `write` into calls to `_gfortran_st_write` and `_gfortran_st_write_done`, and passes them the statement's file and line.
+The file defines both functions, so the program calls them in place of libgfortran's, and they call libgfortran's own.
+After each statement, the hook flushes stdout and sends what the statement wrote.
+A print from another file, such as the world's library, is sent with no line.
 
 [test-runner-interface]: https://exercism.org/docs/building/tooling/test-runners/interface
 [test-runner-docker]: https://exercism.org/docs/building/tooling/test-runners/docker

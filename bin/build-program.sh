@@ -19,8 +19,10 @@ if [ -z "$1" ]; then
 fi
 
 if [ -n "${INTEROP_CALLS:-}" ]; then
-    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\n' > "${INTEROP_CALLS}"
+    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.stdout_per_line\n' > "${INTEROP_CALLS}"
 fi
+
+runner_dir=$(cd "$(dirname "$0")/.." && pwd)
 
 cd "$1" || exit 1
 
@@ -41,4 +43,5 @@ for file in *.f90; do
     [ -e "${file}" ] && [ "${file}" != "main.f90" ] && set -- "$@" "${file}"
 done
 
-exec gfortran ${fortran_flags} "$@" main.f90 -o program
+# program-support/worlds_stdout.o sends each print to the caller with its line.
+exec gfortran ${fortran_flags} "$@" main.f90 "${runner_dir}/program-support/worlds_stdout.o" -o program
