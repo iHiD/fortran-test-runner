@@ -1,0 +1,6 @@
+@launched	tests.results_per_test	tests.task_ids	programs.stdout	programs.structured_errors
+program_started	0
+move	18
+@error_raised	runtime	9	Fortran runtime error	Attempting to allocate already allocated variable 'bricks'	file	main.f90
+@error_frame_added	9	main.f90	build
+@error_frame_added	19	main.f90	main
