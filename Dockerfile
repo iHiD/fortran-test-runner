@@ -23,4 +23,7 @@ WORKDIR /opt/test-runner/testlib
 RUN gfortran -g -std=f2008 -W -Wall -Wextra -pedantic -fbacktrace -c TesterMain.f90
 WORKDIR /opt/test-runner
 
+# Every program links this, so it is compiled once.
+RUN gcc -O1 -Wall -Wextra -c program-support/worlds_stdout.c -o program-support/worlds_stdout.o
+
 ENTRYPOINT ["/opt/test-runner/bin/run.sh"]

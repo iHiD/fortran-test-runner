@@ -1,0 +1,10 @@
+@launched	tests.results_per_test	tests.task_ids	programs.stdout	programs.stdout_per_line
+program_started	0
+@stdout_written	17	 start           3\n
+@stdout_written	19	i=1\n
+move	20
+@stdout_written	19	i=2\n
+move	20
+@stdout_written	6	hello!\n
+@stdout_written	23	a\tb 
+@stdout_written	24	done\\\n
