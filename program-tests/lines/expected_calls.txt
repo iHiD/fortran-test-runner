@@ -1,0 +1,53 @@
+@launched	tests.results_per_test	tests.task_ids	programs.stdout	programs.executed_lines
+program_started	0
+@line_started	39
+@variable_changed	4	count	2
+@line_started	9
+@variable_changed	9	done	0
+@line_started	10
+@variable_changed	10	i	1
+@line_started	11
+@line_started	24
+move	24
+@line_started	12
+@variable_changed	12	done	1
+@line_started	10
+@variable_changed	10	i	2
+@line_started	11
+@line_started	24
+move	24
+@line_started	12
+@variable_changed	12	done	2
+@line_started	10
+@variable_changed	10	i	3
+@variable_changed	39	x	2
+@line_started	40
+@variable_changed	40	half	0.500000000
+@line_started	41
+turn_left	41
+turn_left	41
+@line_started	42
+@line_started	44
+@line_started	45
+@variable_changed	45	x	7
+@line_started	47
+@variable_changed	16	value	7
+@line_started	19
+@variable_changed	19	value	8
+@variable_changed	47	x	8
+@line_started	48
+@variable_changed	48	name	"bob"
+@line_started	49
+@variable_changed	49	ok	.true.
+@line_started	50
+@variable_changed	50	numbers	[1, 2, 3]
+@line_started	51
+@variable_changed	51	numbers	[1, 20, 3]
+@line_started	52
+@line_started	53
+@variable_changed	53	x	9
+@line_started	52
+@line_started	55
+can_move	55
+@variable_changed	55	ok	.false.
+@line_started	56
