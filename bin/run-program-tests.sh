@@ -50,6 +50,11 @@ run_program() {
 
     wait "${program}"
     program_exit_code=$?
+    # The program sends its last events as it exits, so the caller gets a moment to read them.
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        kill -0 "${caller}" 2> /dev/null || break
+        sleep 0.1
+    done
     kill "${caller}" 2> /dev/null
     wait "${caller}" 2> /dev/null
 }
@@ -76,12 +81,12 @@ check "maze: output" "$(cat "${work_dir}/output")" "Finished"
 
 echo "maze: a failed call stops the program"
 run_program 'error\tYou walked into a wall'
-check "maze, failed call: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched tests.results_per_test tests.task_ids programs.stdout,program_started 0,move 7,"
+check "maze, failed call: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched tests.results_per_test tests.task_ids programs.stdout programs.structured_errors,program_started 0,move 7,"
 check "maze, failed call: exit code" "${program_exit_code}" 1
 
 echo "maze: a done reply ends the program"
 run_program 'done'
-check "maze, done: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched tests.results_per_test tests.task_ids programs.stdout,program_started 0,move 7,"
+check "maze, done: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched tests.results_per_test tests.task_ids programs.stdout programs.structured_errors,program_started 0,move 7,"
 check "maze, done: exit code" "${program_exit_code}" 0
 
 echo "does-not-compile: the compiler's error and exit code come back from the build"
@@ -100,6 +105,25 @@ grep -q "Run bin/build-program.sh first" "${work_dir}/output" || {
     echo "does-not-compile: the output doesn't say that the program wasn't built"
     exit_code=1
 }
+
+echo "compile-errors: the build sends each error as data"
+rm -r "${work_dir}/program"
+cp -r program-tests/compile-errors "${work_dir}/program"
+INTEROP_CALLS="${work_dir}/build-events" bin/build-program.sh "${work_dir}/program" > /dev/null 2>&1
+check "compile-errors: build exit code" "$?" 1
+diff "${work_dir}/build-events" program-tests/compile-errors/expected_events.txt || exit_code=1
+
+for name in runtime-error error-stop; do
+    echo "${name}: the run sends the error and the places in main.f90 that were running"
+    build_program "program-tests/${name}"
+    check "${name}: build exit code" "${build_exit_code}" 0
+    run_program 'ok'
+    diff "${work_dir}/received" "program-tests/${name}/expected_calls.txt" || exit_code=1
+    grep -q "Error termination" "${work_dir}/output" || {
+        echo "${name}: the error output doesn't have gfortran's own report"
+        exit_code=1
+    }
+done
 
 rm -r "${work_dir}"
 exit ${exit_code}
