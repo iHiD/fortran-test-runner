@@ -61,7 +61,7 @@ If the copy doesn't build, the build keeps the program built from the student's 
 - The copy puts each call on the line of the statement it belongs to, joined with `;`, so every line keeps its number.
 - The program sends `@line_started` before each line of `main.f90` that starts a statement.
   A counted `do` line is sent each time the loop goes round, and a `do while` or `else if` line each time it checks its condition.
-- It sends `@variable_changed` after a line assigns, reads or allocates a variable, or passes it to a subroutine, if its value changed or hasn't been sent in that call of the procedure.
+- It sends `@variable_changed` after a line assigns or reads a variable, or passes it to a subroutine, if its value changed or hasn't been sent in that call of the procedure.
   A procedure's arguments are sent on the line that names the procedure, and a `do` loop's variable on the `do` line.
 - Values are text: a number, `.true.` or `.false.`, a string as `"bob"`, and a one-dimensional array as `[1, 2, 3]`.
   Derived types, complex numbers and arrays of assumed size are left out.

@@ -11,7 +11,7 @@
 #
 # Every call goes on the line of the statement it belongs to, joined with `;`, so every line keeps its number.
 # A statement that starts a line gets `call worlds_line(<line>);` in front of it.
-# An assignment, a read, an allocate or a subroutine call gets `; call worlds_set("<name>", <name>)` after it,
+# An assignment, a read or a subroutine call gets `; call worlds_set("<name>", <name>)` after it,
 # for each variable it may have set. The tracer sends the value if it changed.
 # A procedure's first statement also gets `call worlds_begin(<line>)` and its arguments, so they are sent
 # on the line that names the procedure.
@@ -214,12 +214,16 @@ class Rewriter:
 
         variables = dict(host_variables)
         own = self.declared_variables(procedure)
-        # A function with no result clause sets a variable with its own name.
-        name = next((c for c in statement.named_children if c.type == "name"), None)
+        # A function's result is a variable named in its result clause, or else named after the function.
+        # If the function statement gives its type, no declaration names it.
         typed = any(c.type == "intrinsic_type" for c in statement.named_children)
-        has_result = any(c.type == "function_result" for c in statement.named_children)
-        if procedure.type == "function" and name is not None and typed and not has_result:
-            own.setdefault(self.text(name).lower(), Variable(self.text(name)))
+        result = next((c for c in statement.named_children if c.type == "function_result"), None)
+        if result is not None:
+            result = self.first_identifier(result)
+        else:
+            result = next((c for c in statement.named_children if c.type == "name"), None)
+        if procedure.type == "function" and result is not None and typed:
+            own.setdefault(self.text(result).lower(), Variable(self.text(result)))
         variables.update(own)
 
         parameters = next((c for c in statement.named_children if c.type == "parameters"), None)
@@ -281,9 +285,6 @@ class Rewriter:
         elif statement.type == "read_statement":
             items = next((c for c in named if c.type == "input_item_list"), None)
             targets = items.named_children if items is not None else []
-        elif statement.type == "allocate_statement":
-            targets = [c for c in named if c.type in ("call_expression", "identifier", "sized_allocation")]
-            targets = [self.first_identifier(t) for t in targets]
         elif statement.type == "if_statement" and not self.is_block_if(statement):
             action = named[-1] if named else None
             if action is not None and action.type in ("assignment_statement", "subroutine_call", "read_statement"):
