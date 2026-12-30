@@ -54,9 +54,10 @@ The program's output, error output and exit code are its own.
 
 ## Each line that runs
 
-`bin/build-program.sh` builds the student's code as it is first, so the compiler's errors and warnings describe it.
-It then builds the program again from a copy of `main.f90` that `bin/trace_lines.py` has rewritten with tree-sitter, and adds `programs.executed_lines` to `program.features`.
-If the copy doesn't build, the build keeps the program built from the student's code, and no lines are sent.
+`bin/build-program.sh` compiles the student's code as it is first, so the compiler's errors and warnings describe it.
+While that compiles, `bin/trace_lines.py` rewrites a copy of `main.f90` with tree-sitter.
+The build then makes the program from the copy, with the objects of the other files, and adds `programs.executed_lines` to `program.features`.
+If the copy doesn't build, the build links the program from the student's code, and no lines are sent.
 
 - The copy puts each call on the line of the statement it belongs to, joined with `;`, so every line keeps its number.
 - The program sends `@line_started` before each line of `main.f90` that starts a statement.

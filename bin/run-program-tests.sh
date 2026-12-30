@@ -122,5 +122,24 @@ grep -q "Run bin/build-program.sh first" "${work_dir}/output" || {
     exit_code=1
 }
 
+echo "warnings: the compiler's warnings describe the student's code, and the lines are still sent"
+build_program program-tests/warnings
+check "warnings: build exit code" "${build_exit_code}" 0
+grep -q "^main.f90:4:" "${work_dir}/build-output" && grep -q "Unused variable 'unused'" "${work_dir}/build-output" || {
+    echo "warnings: the build's output has no warning for line 4"
+    cat "${work_dir}/build-output"
+    exit_code=1
+}
+check "warnings: features" "$(cat "${work_dir}/program/program.features")" "programs.executed_lines"
+
+echo "does-not-link: the linker's error and exit code come back from the build"
+build_program program-tests/does-not-link
+check "does-not-link: build exit code" "${build_exit_code}" 1
+grep -q "undefined reference to .walk_forward_" "${work_dir}/build-output" || {
+    echo "does-not-link: the build's output has no error for the missing subroutine"
+    cat "${work_dir}/build-output"
+    exit_code=1
+}
+
 rm -r "${work_dir}"
 exit ${exit_code}
