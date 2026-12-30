@@ -47,7 +47,7 @@ The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the paths of two named 
 The program inherits them, and its library uses them to send each call to the caller and read the reply.
 The program's output, error output and exit code are its own.
 
-`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids` and `programs.stdout`, separated by tabs.
+`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids`, `programs.stdout`, `programs.structured_errors` and `programs.stdout_per_line`, separated by tabs.
 `bin/run-program.sh` also names each feature that the build added, which it lists in the folder's `program.features`.
 
 `./bin/run-tests-in-docker.sh` also runs `bin/run-program-tests.sh`, which builds and runs the programs in `program-tests/` with a stand-in for the caller.
@@ -73,6 +73,29 @@ If the copy doesn't build, the build links the program from the student's code, 
 `program-support/worlds_trace.f90` holds the procedures that the copy calls.
 Its `worlds_set` takes a value of any type and rank, so the rewriter only needs each variable's name, and reads the declarations for whether it is allocatable, a pointer or optional.
 The copy is built with `-finstrument-functions`, so `program-support/worlds_trace.c` keeps one frame for each procedure call, with its line and the last value it sent for each variable.
+
+## Errors as data
+
+If the program doesn't compile, `bin/build-program.sh` sends one `@error_raised` for each error on the calls pipe.
+gfortran writes the errors as SARIF beside each file, and `bin/send-compile-errors.jq` reads them.
+Each event has the line, the message with gfortran's `at (1)` taken out, and `file`, `start_column`, `end_line`, `end_column` and `raw`, which is the error's text in the compiler's output.
+An error is of the kind `syntax` if its message starts with words such as `Syntax error` or `Unclassifiable statement`, and `compile` otherwise.
+If linking fails, one error of the kind `compile` holds the whole output.
+
+If gfortran's runtime stops the program with an error, `bin/run-program.sh` sends it after the program ends, with `bin/send-runtime-error.awk`.
+The type is `Fortran runtime error`, `ERROR STOP`, or the signal, such as `SIGSEGV`.
+The line is the one in `At line 9 of file main.f90`, or else the innermost place in `main.f90` in the backtrace.
+Then one `@error_frame_added` is sent for each place in `main.f90` in the backtrace, innermost first, with the procedure's name.
+The main program is named `main`.
+The error output still reaches the caller, after the program ends.
+
+## Each print with its line
+
+The build links `program-support/worlds_stdout.c` into the program, so each `print` and `write` to stdout is sent on the calls pipe as `@stdout_written`, with the line of `main.f90` that printed it, and also reaches stdout.
+gfortran turns each `print` or `write` into calls to `_gfortran_st_write` and `_gfortran_st_write_done`, and passes them the statement's file and line.
+The file defines both functions, so the program calls them in place of libgfortran's, and they call libgfortran's own.
+After each statement, the hook flushes stdout and sends what the statement wrote.
+A print from another file, such as the world's library, is sent with no line.
 
 [test-runner-interface]: https://exercism.org/docs/building/tooling/test-runners/interface
 [test-runner-docker]: https://exercism.org/docs/building/tooling/test-runners/docker

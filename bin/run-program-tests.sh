@@ -81,12 +81,12 @@ check "maze: output" "$(cat "${work_dir}/output")" "Finished"
 
 echo "maze: a failed call stops the program"
 run_program 'error\tYou walked into a wall'
-check "maze, failed call: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched tests.results_per_test tests.task_ids programs.stdout programs.executed_lines,program_started 0,@line_started 7,move 7,"
+check "maze, failed call: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched tests.results_per_test tests.task_ids programs.stdout programs.structured_errors programs.stdout_per_line programs.executed_lines,program_started 0,@line_started 7,move 7,"
 check "maze, failed call: exit code" "${program_exit_code}" 1
 
 echo "maze: a done reply ends the program"
 run_program 'done'
-check "maze, done: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched tests.results_per_test tests.task_ids programs.stdout programs.executed_lines,program_started 0,@line_started 7,move 7,"
+check "maze, done: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched tests.results_per_test tests.task_ids programs.stdout programs.structured_errors programs.stdout_per_line programs.executed_lines,program_started 0,@line_started 7,move 7,"
 check "maze, done: exit code" "${program_exit_code}" 0
 
 echo "lines: each line that runs is sent, with the variables it sets"
@@ -105,6 +105,14 @@ check "long-loop: lines sent" "$(grep -c '^@line_started' "${work_dir}/received"
 check "long-loop: lines stopped" "$(grep '^@lines_stopped' "${work_dir}/received")" "$(printf '@lines_stopped\t9')"
 check "long-loop: the program carries on" "$(tail -n 1 "${work_dir}/received")" "$(printf 'move\t11')"
 
+echo "prints: each print is sent with its line, and still reaches stdout"
+build_program program-tests/prints
+check "prints: build exit code" "${build_exit_code}" 0
+run_program 'ok'
+diff "${work_dir}/received" program-tests/prints/expected_calls.txt || exit_code=1
+check "prints: exit code" "${program_exit_code}" 0
+check "prints: output" "$(cat "${work_dir}/output")" "$(printf ' start           3\ni=1\ni=2\nhello!\na\tb done\\')"
+
 echo "does-not-compile: the compiler's error and exit code come back from the build"
 build_program program-tests/does-not-compile
 check "does-not-compile: build exit code" "${build_exit_code}" 1
@@ -122,6 +130,25 @@ grep -q "Run bin/build-program.sh first" "${work_dir}/output" || {
     exit_code=1
 }
 
+echo "compile-errors: the build sends each error as data"
+rm -r "${work_dir}/program"
+cp -r program-tests/compile-errors "${work_dir}/program"
+INTEROP_CALLS="${work_dir}/build-events" bin/build-program.sh "${work_dir}/program" > /dev/null 2>&1
+check "compile-errors: build exit code" "$?" 1
+diff "${work_dir}/build-events" program-tests/compile-errors/expected_events.txt || exit_code=1
+
+for name in runtime-error error-stop; do
+    echo "${name}: the run sends the error and the places in main.f90 that were running"
+    build_program "program-tests/${name}"
+    check "${name}: build exit code" "${build_exit_code}" 0
+    run_program 'ok'
+    diff "${work_dir}/received" "program-tests/${name}/expected_calls.txt" || exit_code=1
+    grep -q "Error termination" "${work_dir}/output" || {
+        echo "${name}: the error output doesn't have gfortran's own report"
+        exit_code=1
+    }
+done
+
 echo "warnings: the compiler's warnings describe the student's code, and the lines are still sent"
 build_program program-tests/warnings
 check "warnings: build exit code" "${build_exit_code}" 0
@@ -138,6 +165,17 @@ check "does-not-link: build exit code" "${build_exit_code}" 1
 grep -q "undefined reference to .walk_forward_" "${work_dir}/build-output" || {
     echo "does-not-link: the build's output has no error for the missing subroutine"
     cat "${work_dir}/build-output"
+    exit_code=1
+}
+
+echo "does-not-link: the build sends the linker's error as data"
+rm -r "${work_dir}/program"
+cp -r program-tests/does-not-link "${work_dir}/program"
+INTEROP_CALLS="${work_dir}/build-events" bin/build-program.sh "${work_dir}/program" > /dev/null 2>&1
+check "does-not-link, as data: build exit code" "$?" 1
+grep "^@error_raised" "${work_dir}/build-events" | grep -q "^@error_raised	compile	.*undefined reference to .walk_forward_" || {
+    echo "does-not-link: the build sent no error for the missing subroutine"
+    cat "${work_dir}/build-events"
     exit_code=1
 }
 

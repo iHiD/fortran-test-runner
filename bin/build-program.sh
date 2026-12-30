@@ -10,6 +10,7 @@
 # The compiler's output, error output and exit code.
 # The built program is left in the folder as `program`.
 # The features the build added are listed in the folder's program.features, one on each line.
+# If the program doesn't compile, the script also sends an @error_raised event to the caller for each error.
 
 # Example:
 # ./bin/build-program.sh path/to/program/folder/
@@ -20,7 +21,7 @@ if [ -z "$1" ]; then
 fi
 
 if [ -n "${INTEROP_CALLS:-}" ]; then
-    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\n' > "${INTEROP_CALLS}"
+    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.structured_errors\tprograms.stdout_per_line\n' > "${INTEROP_CALLS}"
 fi
 
 runner_dir=$(cd "$(dirname "$0")/.." && pwd)
@@ -57,14 +58,36 @@ for file in *.f90; do
     objects="${objects} ${file%.f90}.o"
 done
 
+# program-support/worlds_stdout.o sends each print to the caller with its line.
+objects="${objects} ${support_dir}/worlds_stdout.o"
+
+# Runs gfortran on the student's code with the given arguments.
+# gfortran also writes each file's errors as data, in a SARIF file beside it.
+# If gfortran fails, this sends each error to the caller, and the build stops with gfortran's exit code.
+compile_student_code() {
+    find . -maxdepth 1 -name '*.sarif' -exec rm {} +
+    compiler_output=$(mktemp)
+    gfortran -fdiagnostics-add-output=sarif "$@" 2> "${compiler_output}"
+    exit_code=$?
+    cat "${compiler_output}" >&2
+
+    if [ "${exit_code}" -ne 0 ] && [ -n "${INTEROP_CALLS:-}" ]; then
+        sarif_files=$(find . -maxdepth 1 -name '*.sarif')
+        # shellcheck disable=SC2086
+        jq -r -n --rawfile output "${compiler_output}" -f "${runner_dir}/bin/send-compile-errors.jq" \
+            ${sarif_files} < /dev/null >> "${INTEROP_CALLS}"
+    fi
+    find . -maxdepth 1 -name '*.sarif' -exec rm {} +
+    rm "${compiler_output}"
+    if [ "${exit_code}" -ne 0 ]; then
+        wait "${tracer}"
+        exit "${exit_code}"
+    fi
+}
+
 # The student's own code is compiled first, so the compiler's errors and warnings describe it.
 # shellcheck disable=SC2086
-gfortran ${fortran_flags} -c ${sources} main.f90
-exit_code=$?
-if [ "${exit_code}" -ne 0 ]; then
-    wait "${tracer}"
-    exit "${exit_code}"
-fi
+compile_student_code ${fortran_flags} -c ${sources} main.f90
 
 # The program is built from the traced copy, which reuses the objects of the other files.
 # If the copy doesn't build, the program is linked from the student's code, and no lines are sent.
@@ -76,4 +99,4 @@ if wait "${tracer}" && gfortran -g -fbacktrace -w -ffree-line-length-none -finst
     exit 0
 fi
 # shellcheck disable=SC2086
-gfortran ${fortran_flags} ${objects} main.o -o program
+compile_student_code ${fortran_flags} ${objects} main.o -o program

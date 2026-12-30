@@ -1,0 +1,6 @@
+@launched	tests.results_per_test	tests.task_ids	programs.stdout	programs.structured_errors
+program_started	0
+move	5
+@error_raised	runtime	11	ERROR STOP	Too many steps	file	main.f90
+@error_frame_added	11	main.f90	check
+@error_frame_added	6	main.f90	main
