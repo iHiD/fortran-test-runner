@@ -1,3 +1,3 @@
-@launched	tests.results_per_test	tests.task_ids	programs.stdout	programs.structured_errors
+@launched	tests.results_per_test	tests.task_ids	programs.stdout	programs.structured_errors	programs.stdout_per_line
 @error_raised	syntax	5		Syntax error in argument list	file	main.f90	start_column	17	end_line	5	end_column	17	raw	main.f90:5:17:\n\n    5 |   call move(steps\n      |                 1\nError: Syntax error in argument list at (1)
 @error_raised	compile	4		Cannot convert CHARACTER(3) to INTEGER(4)	file	main.f90	start_column	10	end_line	4	end_column	10	raw	main.f90:4:10:\n\n    4 |   steps = "far"\n      |          1\nError: Cannot convert CHARACTER(3) to INTEGER(4) at (1)

@@ -1,4 +1,4 @@
-@launched	tests.results_per_test	tests.task_ids	programs.stdout	programs.executed_lines
+@launched	tests.results_per_test	tests.task_ids	programs.stdout	programs.structured_errors	programs.stdout_per_line	programs.executed_lines
 program_started	0
 @line_started	39
 @variable_changed	4	count	2
@@ -51,3 +51,4 @@ turn_left	41
 can_move	55
 @variable_changed	55	ok	.false.
 @line_started	56
+@stdout_written	56	bob\n

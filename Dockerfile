@@ -27,8 +27,9 @@ WORKDIR /opt/test-runner/testlib
 RUN gfortran -g -std=f2008 -W -Wall -Wextra -pedantic -fbacktrace -c TesterMain.f90
 WORKDIR /opt/test-runner
 
-# The traced copy of a program links these, so they are compiled once.
-RUN gfortran -std=f2018 -Wall -c program-support/worlds_trace.f90 -J program-support -o program-support/worlds_trace.o \
+# Every program links worlds_stdout.o, and the traced copy of a program links the other two, so they are compiled once.
+RUN gcc -O1 -Wall -Wextra -c program-support/worlds_stdout.c -o program-support/worlds_stdout.o \
+    && gfortran -std=f2018 -Wall -c program-support/worlds_trace.f90 -J program-support -o program-support/worlds_trace.o \
     && gcc -O1 -Wall -Wextra -c program-support/worlds_trace.c -o program-support/worlds_trace_c.o
 
 ENTRYPOINT ["/opt/test-runner/bin/run.sh"]
