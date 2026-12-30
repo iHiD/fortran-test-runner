@@ -25,7 +25,14 @@ fi
 # the pipe until it closes also reads the program's calls.
 if [ -n "${INTEROP_CALLS:-}" ]; then
     exec 9> "${INTEROP_CALLS}"
-    printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\n' >&9
+    {
+        printf '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout'
+        # The build lists the features it added, one on each line, in program.features.
+        if [ -f "$1/program.features" ]; then
+            while IFS= read -r feature; do printf '\t%s' "${feature}"; done < "$1/program.features"
+        fi
+        printf '\n'
+    } >&9
 fi
 
 cd "$1" || exit 1
